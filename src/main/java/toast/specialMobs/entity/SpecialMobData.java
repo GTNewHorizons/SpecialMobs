@@ -1,5 +1,8 @@
 package toast.specialMobs.entity;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IEntityLivingData;
@@ -96,11 +99,8 @@ public class SpecialMobData {
     public boolean isDamagedByWater;
     /** Whether the entity is immune to all potions. */
     public boolean immuneToAllPotions;
-    /**
-     * Bit set of the potion ids that can not be applied to the entity. of entries. Only ids 0-63 can be stored but the
-     * mod itself only ever adds vanilla ids (all below 20).
-     */
-    private long immuneToPotions;
+    /** The potion ids that can not be applied to the entity. */
+    private Set<Integer> immuneToPotions;
 
     /**
      * Constructs a SpecialMobData to store generic data about a mob, initialized with the mob's texture(s).
@@ -125,17 +125,13 @@ public class SpecialMobData {
     }
 
     /**
-     * Makes the entity immune to a potion. Ids outside 0-63 are reported and dropped rather than wrapped into the wrong
-     * bit.
+     * Makes the entity immune to a potion.
      *
      * @param potionId The id of the potion to become immune to.
      */
     public void addPotionImmunity(int potionId) {
-        if (potionId < 0 || potionId >= Long.SIZE) {
-            _SpecialMobs.debugException("Potion id " + potionId + " is outside the immunity mask (0-63)!");
-            return;
-        }
-        this.immuneToPotions |= 1L << potionId;
+        if (this.immuneToPotions == null) this.immuneToPotions = new HashSet<>();
+        this.immuneToPotions.add(potionId);
     }
 
     /**
@@ -143,7 +139,8 @@ public class SpecialMobData {
      * @return True if the entity is immune to that specific potion.
      */
     public boolean isImmuneToPotion(int potionId) {
-        return potionId >= 0 && potionId < Long.SIZE && (this.immuneToPotions & 1L << potionId) != 0;
+        if (this.immuneToPotions == null) return false;
+        return this.immuneToPotions.contains(potionId);
     }
 
     /** Called each tick for every living special mob. */
@@ -361,7 +358,14 @@ public class SpecialMobData {
         tag.setBoolean("SMWaterDamage", this.isDamagedByWater);
         tag.setBoolean("SMAllPotionImmune", this.immuneToAllPotions);
 
-        tag.setLong("SMPotionImmuneBits", this.immuneToPotions);
+        if (this.immuneToPotions != null) {
+            final int[] potionIds = new int[this.immuneToPotions.size()];
+            int i = 0;
+            for (final int id : this.immuneToPotions) {
+                potionIds[i++] = id;
+            }
+            tag.setIntArray("SMPotionImmune", potionIds);
+        }
     }
 
     /**
@@ -445,22 +449,15 @@ public class SpecialMobData {
             this.immuneToAllPotions = tag.getBoolean("SMAllPotionImmune");
         }
 
-        // migrating old key
-        if (tag.hasKey("SMPotionImmune")) {
-            int[] potionIds = tag.getIntArray("SMPotionImmune");
-            this.immuneToPotions = 0L;
-            for (int id : potionIds) {
-                this.addPotionImmunity(id);
+        final boolean hasPotionIds = tag.hasKey("SMPotionImmune");
+        if (hasPotionIds) {
+            if (this.immuneToPotions == null) {
+                this.immuneToPotions = new HashSet<>();
+            } else {
+                this.immuneToPotions.clear();
             }
-        }
-
-        if (tag.hasKey("SMPotionImmuneBits")) {
-            this.immuneToPotions = tag.getLong("SMPotionImmuneBits");
-        } else if (tag.hasKey("SMPotionImmune")) {
-            // Mobs saved before the set became a bit mask.
-            this.immuneToPotions = 0L;
-            for (int id : tag.getIntArray("SMPotionImmune")) {
-                this.addPotionImmunity(id);
+            for (final int id : tag.getIntArray("SMPotionImmune")) {
+                this.immuneToPotions.add(id);
             }
         }
     }
