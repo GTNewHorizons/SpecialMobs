@@ -100,7 +100,7 @@ public class SpecialMobData {
     /** Whether the entity is immune to all potions. */
     public boolean immuneToAllPotions;
     /** The potion ids that can not be applied to the entity. */
-    private final Set<Integer> immuneToPotions = new HashSet<>();
+    private Set<Integer> immuneToPotions;
 
     /**
      * Constructs a SpecialMobData to store generic data about a mob, initialized with the mob's texture(s).
@@ -130,6 +130,7 @@ public class SpecialMobData {
      * @param potionId The id of the potion to become immune to.
      */
     public void addPotionImmunity(int potionId) {
+        if (this.immuneToPotions == null) this.immuneToPotions = new HashSet<>();
         this.immuneToPotions.add(potionId);
     }
 
@@ -138,6 +139,7 @@ public class SpecialMobData {
      * @return True if the entity is immune to that specific potion.
      */
     public boolean isImmuneToPotion(int potionId) {
+        if (this.immuneToPotions == null) return false;
         return this.immuneToPotions.contains(potionId);
     }
 
@@ -356,13 +358,14 @@ public class SpecialMobData {
         tag.setBoolean("SMWaterDamage", this.isDamagedByWater);
         tag.setBoolean("SMAllPotionImmune", this.immuneToAllPotions);
 
-        final int[] potionIds = new int[this.immuneToPotions.size()];
-        int i = 0;
-        for (final int id : this.immuneToPotions) {
-            potionIds[i++] = id;
+        if (this.immuneToPotions != null) {
+            final int[] potionIds = new int[this.immuneToPotions.size()];
+            int i = 0;
+            for (final int id : this.immuneToPotions) {
+                potionIds[i++] = id;
+            }
+            tag.setIntArray("SMPotionImmune", potionIds);
         }
-        tag.setIntArray("SMPotionImmune", potionIds);
-        tag.removeTag("SMPotionImmuneBits");
     }
 
     /**
@@ -448,7 +451,11 @@ public class SpecialMobData {
 
         final boolean hasPotionIds = tag.hasKey("SMPotionImmune");
         if (hasPotionIds) {
-            this.immuneToPotions.clear();
+            if (this.immuneToPotions == null) {
+                this.immuneToPotions = new HashSet<>();
+            } else {
+                this.immuneToPotions.clear();
+            }
             for (final int id : tag.getIntArray("SMPotionImmune")) {
                 this.immuneToPotions.add(id);
             }
