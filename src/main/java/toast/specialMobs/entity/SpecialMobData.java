@@ -97,8 +97,8 @@ public class SpecialMobData {
     /** Whether the entity is immune to all potions. */
     public boolean immuneToAllPotions;
     /**
-     * Bit set of the potion ids that can not be applied to the entity. of entries. Only ids 0-63 can be stored but the
-     * mod itself only ever adds vanilla ids (all below 20).
+     * Bit set of the potion ids that can not be applied to the entity. This work with the assumption that only Special
+     * Mobs uses it and that only potions with an ID < 64 is used. In GTNH, potions with ID > 64 do exist.
      */
     private long immuneToPotions;
 
@@ -446,11 +446,19 @@ public class SpecialMobData {
         }
 
         // migrating old key
-        if (tag.hasKey("SMPotionImmune")) {
-            int[] potionIds = tag.getIntArray("SMPotionImmune");
+        if (!this.immuneToAllPotions && tag.hasKey("SMPotionImmune")) {
+            // before commit 472552b1 20/05/2026, all potion ids in the game
+            // were stored in the array for mobs immune to all potions, this causes
+            // array to be huge if a mod extending the potion array is present
             this.immuneToPotions = 0L;
-            for (int id : potionIds) {
-                this.addPotionImmunity(id);
+            final int[] potionIds = tag.getIntArray("SMPotionImmune");
+            // 16 is an arbitrary number
+            if (potionIds.length >= 16) {
+                this.immuneToAllPotions = true;
+            } else {
+                for (int id : potionIds) {
+                    this.addPotionImmunity(id);
+                }
             }
         }
 
