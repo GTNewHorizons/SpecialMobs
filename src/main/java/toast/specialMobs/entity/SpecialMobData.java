@@ -446,22 +446,18 @@ public class SpecialMobData {
         }
 
         // migrating old key
-        if (tag.hasKey("SMPotionImmune")) {
-            int[] potionIds = tag.getIntArray("SMPotionImmune");
-            this.immuneToPotions = 0L;
-            for (int id : potionIds) {
-                this.addPotionImmunity(id);
-            }
-        }
-
         if (tag.hasKey("SMPotionImmuneBits")) {
             this.immuneToPotions = tag.getLong("SMPotionImmuneBits");
         } else if (tag.hasKey("SMPotionImmune")) {
-            // Mobs saved before the set became a bit mask.
             this.immuneToPotions = 0L;
             for (int id : tag.getIntArray("SMPotionImmune")) {
-                this.addPotionImmunity(id);
+                if (id >= 0 && id < Long.SIZE) {
+                    this.immuneToPotions |= 1L << id;
+                }
             }
         }
+
+        // Mobs saved before the set became a bit mask.
+        tag.removeTag("SMPotionImmune");
     }
 }
