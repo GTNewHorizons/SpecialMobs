@@ -56,6 +56,7 @@ public class Entity_SpecialSkeleton extends EntitySkeleton implements ISpecialMo
     /// This entity's AI attack patterns.
     public EntityAIArrowAttack aiArrowAttack;
     public EntityAIAttackOnCollide aiAttackOnCollide;
+    private boolean combatTaskUpdatePending;
 
     /// This mob's special mob data.
     private SpecialMobData specialData;
@@ -279,6 +280,21 @@ public class Entity_SpecialSkeleton extends EntitySkeleton implements ISpecialMo
     /// Sets this entity's combat AI.
     @Override
     public void setCombatTask() {
+        this.combatTaskUpdatePending = true;
+    }
+
+    /// Applies equipment changes before the AI scheduler starts iterating its task lists.
+    @Override
+    protected void updateAITasks() {
+        if (this.combatTaskUpdatePending) {
+            this.combatTaskUpdatePending = false;
+            this.updateCombatTask();
+        }
+        super.updateAITasks();
+    }
+
+    /// Replaces the combat AI based on the current held item.
+    private void updateCombatTask() {
         this.tasks.removeTask(this.aiAttackOnCollide);
         this.tasks.removeTask(this.aiArrowAttack);
 

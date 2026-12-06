@@ -39,6 +39,7 @@ public class Entity_SpecialZombie extends EntityZombie implements ISpecialMob, I
     /// This entity's AI attack patterns.
     public EntityAIArrowAttack aiArrowAttack;
     public EntityAIAttackOnCollide[] aiAttackOnCollide;
+    private boolean combatTaskUpdatePending;
 
     /// This mob's special mob data.
     private SpecialMobData specialData;
@@ -241,8 +242,18 @@ public class Entity_SpecialZombie extends EntityZombie implements ISpecialMob, I
     public void setCurrentItemOrArmor(int slot, ItemStack itemStack) {
         super.setCurrentItemOrArmor(slot, itemStack);
         if (!this.worldObj.isRemote && slot == 0) {
+            this.combatTaskUpdatePending = true;
+        }
+    }
+
+    /// Applies equipment changes before the AI scheduler starts iterating its task lists.
+    @Override
+    protected void updateAITasks() {
+        if (this.combatTaskUpdatePending) {
+            this.combatTaskUpdatePending = false;
             this.setCombatTask();
         }
+        super.updateAITasks();
     }
 
     /// Saves this entity to NBT.
