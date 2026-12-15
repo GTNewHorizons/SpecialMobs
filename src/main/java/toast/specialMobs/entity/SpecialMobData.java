@@ -464,12 +464,6 @@ public class SpecialMobData {
 
         if (tag.hasKey("SMPotionImmuneBits")) {
             this.immuneToPotions = tag.getLong("SMPotionImmuneBits");
-        } else if (tag.hasKey("SMPotionImmune")) {
-            // Mobs saved before the set became a bit mask.
-            this.immuneToPotions = 0L;
-            for (int id : tag.getIntArray("SMPotionImmune")) {
-                this.addPotionImmunity(id);
-            }
         }
     }
 }
