@@ -10,6 +10,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import toast.specialMobs._SpecialMobs;
 
 public class MessageExplosion implements IMessage {
@@ -106,23 +107,20 @@ public class MessageExplosion implements IMessage {
      */
     @Override
     public void fromBytes(ByteBuf buf) {
-        int count = 0;
-        try {
-            this.type = ExplosionType.getType(buf.readByte());
-            this.size = buf.readFloat();
-            this.posX = buf.readDouble();
-            this.posY = buf.readDouble();
-            this.posZ = buf.readDouble();
+        this.type = ExplosionType.getType(buf.readByte());
+        this.size = buf.readFloat();
+        this.posX = buf.readDouble();
+        this.posY = buf.readDouble();
+        this.posZ = buf.readDouble();
 
-            if (this.type == ExplosionType.NORMAL) {
-                count = buf.readInt();
-                this.affectedBlocks = new byte[count][];
-                for (int i = 0; i < count; i++) {
-                    this.affectedBlocks[i] = new byte[] { buf.readByte(), buf.readByte(), buf.readByte() };
-                }
+        if (this.type == ExplosionType.NORMAL) {
+            int count = buf.readInt();
+            // Each block is 3 bytes
+            if (count < 0 || count > buf.readableBytes() / 3) throw new DecoderException("Bad block count " + count);
+            this.affectedBlocks = new byte[count][];
+            for (int i = 0; i < count; i++) {
+                this.affectedBlocks[i] = new byte[] { buf.readByte(), buf.readByte(), buf.readByte() };
             }
-        } catch (Exception ex) {
-            ex.printStackTrace();
         }
     }
 
