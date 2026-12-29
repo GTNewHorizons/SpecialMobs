@@ -48,7 +48,8 @@ public class EntityGravityCreeper extends Entity_SpecialCreeper {
                 if (this.getDistanceSqToEntity(entityHit) <= radius * radius) {
                     vX = this.posX - entityHit.posX;
                     vZ = this.posZ - entityHit.posZ;
-                    v = Math.sqrt(vX * vX + vZ * vZ);
+                    // Weaken the pull near the center, where dividing by the distance would launch the entity
+                    v = Math.max(0.5, Math.sqrt(vX * vX + vZ * vZ));
                     entityHit.motionX = vX * radius * 0.05 / (v * v);
                     entityHit.motionZ = vZ * radius * 0.05 / (v * v);
                     entityHit.onGround = false;
