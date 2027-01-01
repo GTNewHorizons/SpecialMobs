@@ -8,6 +8,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import toast.specialMobs._SpecialMobs;
 import toast.specialMobs.entity.ISpecialMob;
 import toast.specialMobs.entity.SpecialMobData;
@@ -35,7 +36,10 @@ public class MessageTexture implements IMessage {
     public void fromBytes(ByteBuf buf) {
         this.entityId = buf.readInt();
 
-        this.texturePaths = new String[buf.readInt()];
+        int count = buf.readInt();
+        // Each path is at least 2 bytes
+        if (count < 0 || count > buf.readableBytes() / 2) throw new DecoderException("Bad texture count " + count);
+        this.texturePaths = new String[count];
         StringBuffer path;
         for (int i = 0; i < this.texturePaths.length; i++) {
             path = new StringBuffer();
